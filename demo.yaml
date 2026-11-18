@@ -1,0 +1,10 @@
+- name: demo
+  hosts: cloud-1
+  tasks: 
+    - name: ping
+      ansible.builtin.ping:
+
+    - name: copy
+      ansible.builtin.copy:
+        content: "test test\n"
+        dest: /home/azureuser/cloud1-ansible-demo.txt
