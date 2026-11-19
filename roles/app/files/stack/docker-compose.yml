@@ -1,0 +1,112 @@
+name: cloud-1
+
+x-wordpress-db: &wordpress-db
+  WORDPRESS_DB_HOST: mariadb:3306
+  WORDPRESS_DB_NAME: ${DB_NAME}
+  WORDPRESS_DB_USER: ${DB_USER}
+  WORDPRESS_DB_PASSWORD: ${DB_USER_PASSWD}
+
+services:
+  mariadb:
+    image: mariadb:10.11
+    restart: always
+    environment:
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_USER_PASSWD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWD}
+      MARIADB_ROOT_HOST: localhost
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  wordpress:
+    image: wordpress:php8.3-fpm
+    restart: always
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment: *wordpress-db
+    volumes:
+      - wordpress_data:/var/www/html
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  wordpress-init:
+    image: wordpress:cli-php8.3
+    user: "33:33"
+    working_dir: /var/www/html
+    depends_on:
+      wordpress:
+        condition: service_healthy
+    environment:
+      <<: *wordpress-db
+      HOME: /tmp
+      SITE_URL: ${SITE_URL}
+      ADMIN_USER: ${ADMIN_USER}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      NWUSER: ${NWUSER}
+      NWUSER_EMAIL: ${NWUSER_EMAIL}
+      NWUSER_PASSWD: ${NWUSER_PASSWD}
+    volumes:
+      - wordpress_data:/var/www/html
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if ! wp core is-installed; then
+          touch .cloud1-setup-pending
+          printf '%s\n' "$$ADMIN_PASSWORD" | wp core install \
+            --url="$$SITE_URL" --title=Inception \
+            --admin_user="$$ADMIN_USER" --admin_email="$$ADMIN_EMAIL" \
+            --skip-email --prompt=admin_password
+        fi
+
+        if [ -f .cloud1-setup-pending ]; then
+          if ! wp user get "$$NWUSER" --field=ID >/dev/null 2>&1; then
+            printf '%s\n' "$$NWUSER_PASSWD" | wp user create \
+              "$$NWUSER" "$$NWUSER_EMAIL" --role=author --prompt=user_pass
+          fi
+
+          wp theme is-installed componentz || wp theme install componentz
+          wp theme activate componentz
+          rm .cloud1-setup-pending
+        fi
+
+  phpmyadmin:
+    image: phpmyadmin:5.2-apache
+    restart: always
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      PMA_HOST: mariadb
+      PMA_ABSOLUTE_URI: "${SITE_URL}/phpmyadmin/"
+
+  nginx:
+    image: nginx:stable
+    restart: always
+    depends_on:
+      wordpress-init:
+        condition: service_completed_successfully
+      phpmyadmin:
+        condition: service_started
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - wordpress_data:/var/www/html:ro
+      - ./nginx:/etc/nginx/conf.d:ro
+      - ./tls:/etc/nginx/tls:ro
+
+volumes:
+  mariadb_data:
+  wordpress_data:

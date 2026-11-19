@@ -1,9 +1,0 @@
-all:
-  children:
-    myhosts:
-      hosts:
-        cloud-1:
-          ansible_host: 
-          ansible_user: 
-          ansible_ssh_private_key_file: 
-          ansible_python_interpreter: /usr/bin/python3

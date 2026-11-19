@@ -1,0 +1,4 @@
+vault_db_password: "replace me"
+vault_db_root_password: "replace me"
+vault_wp_admin_password: "replace me"
+vault_wp_author_password: "replace me"

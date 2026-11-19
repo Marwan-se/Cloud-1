@@ -1,0 +1,6 @@
+db_name: mariadb
+db_user: user
+wp_admin_user: user
+wp_admin_email: admin@example.test
+wp_author_user: test
+wp_author_email: test@example.com

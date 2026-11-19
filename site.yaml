@@ -1,0 +1,5 @@
+- name: deploy cloud-1
+  hosts: cloud-1
+  roles:
+    - docker
+    - app
