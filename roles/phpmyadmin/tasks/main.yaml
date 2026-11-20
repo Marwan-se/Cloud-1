@@ -1,0 +1,5 @@
+- name: Start phpMyAdmin
+  community.docker.docker_compose_v2:
+    project_src: /opt/cloud-1
+    services: [phpmyadmin]
+    state: present

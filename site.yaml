@@ -1,5 +1,21 @@
-- name: deploy cloud-1
-  hosts: cloud-1
+- name: Deploy Cloud-1
+  hosts: myhosts
+  become: true
   roles:
-    - docker
-    - app
+    - role: docker
+      tags: [always]
+
+    - role: app
+      tags: [always]
+
+    - role: mariadb
+      tags: [mariadb]
+
+    - role: wordpress
+      tags: [wordpress]
+
+    - role: phpmyadmin
+      tags: [phpmyadmin]
+
+    - role: nginx
+      tags: [nginx]

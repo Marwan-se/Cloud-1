@@ -5,46 +5,6 @@
     mode: preserve
   become: true
 
-- name: Prepare the TLS certificate for Nginx
-  become: true
-  vars:
-    tls_dir: /opt/cloud-1/tls
-    tls_ip: "{{ cloud1_public_ip | default(ansible_host) }}"
-  block:
-    - name: Install OpenSSL
-      ansible.builtin.apt:
-        name: openssl
-        state: present
-
-    - name: Create the TLS directory
-      ansible.builtin.file:
-        path: "{{ tls_dir }}"
-        state: directory
-        owner: root
-        group: root
-        mode: "0700"
-
-    - name: Generate a self-signed certificate for the VM's public IP
-      ansible.builtin.command:
-        argv:
-          - openssl
-          - req
-          - -x509
-          - -nodes
-          - -newkey
-          - rsa:2048
-          - -days
-          - "365"
-          - -keyout
-          - "{{ tls_dir }}/site.key"
-          - -out
-          - "{{ tls_dir }}/site.crt"
-          - -subj
-          - "/CN={{ tls_ip }}"
-          - -addext
-          - "subjectAltName=IP:{{ tls_ip }}"
-        creates: "{{ tls_dir }}/site.crt"
-
 - name: Write the Docker Compose environment file
   ansible.builtin.template:
     src: stack.env.j2
@@ -54,9 +14,3 @@
     mode: "0600"
   become: true
   no_log: true
-
-- name: Start the Cloud-1 stack
-  community.docker.docker_compose_v2:
-    project_src: /opt/cloud-1/
-    state: present
-  become: true
