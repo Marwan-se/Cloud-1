@@ -51,6 +51,5 @@
   community.docker.docker_compose_v2:
     project_src: /opt/cloud-1
     services: [nginx]
-    dependencies: false
     state: present
     recreate: "{{ 'always' if cloud1_nginx_config.changed else 'auto' }}"
