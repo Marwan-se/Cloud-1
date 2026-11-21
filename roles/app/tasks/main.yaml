@@ -3,7 +3,6 @@
     src: stack/
     dest: /opt/cloud-1/
     mode: preserve
-  become: true
 
 - name: Write the Docker Compose environment file
   ansible.builtin.template:
@@ -12,5 +11,4 @@
     owner: root
     group: root
     mode: "0600"
-  become: true
   no_log: true

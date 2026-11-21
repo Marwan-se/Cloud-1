@@ -8,10 +8,9 @@
   register: cloud1_nginx_config
 
 - name: Prepare the TLS certificate for Nginx
-  become: true
   vars:
     tls_dir: /opt/cloud-1/tls
-    tls_ip: "{{ cloud1_public_ip | default(ansible_host) }}"
+    tls_ip: "{{ ansible_host }}"
   block:
     - name: Install OpenSSL
       ansible.builtin.apt:

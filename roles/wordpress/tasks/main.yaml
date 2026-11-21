@@ -1,5 +1,15 @@
+- name: Copy the PHP upload settings
+  ansible.builtin.copy:
+    src: uploads.ini
+    dest: /opt/cloud-1/php/
+    owner: root
+    group: root
+    mode: "0644"
+  register: cloud1_php_config
+
 - name: Start WordPress
   community.docker.docker_compose_v2:
     project_src: /opt/cloud-1
     services: [wordpress]
     state: present
+    recreate: "{{ 'always' if cloud1_php_config.changed else 'auto' }}"

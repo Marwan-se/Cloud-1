@@ -1,2 +1,5 @@
 vault.yaml
 hosts.yaml
+.vault_pass*
+*.pem
+.env
